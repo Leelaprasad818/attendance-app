@@ -68,3 +68,55 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+
+
+
+
+# 📊 Attendance Management System
+
+A full-stack web application built using **React + Firebase** to track and manage attendance with user authentication, admin panel, and analytics.
+
+---
+
+## 🚀 Features
+
+- 🔐 User Authentication (Login / Signup)
+- 👤 Profile Management (Edit details + image preview)
+- 📅 Daily Attendance Tracking
+- 📊 Attendance Analytics (Charts + Percentage)
+- 🛠 Admin Dashboard (View all users)
+- 🌙 Dark Mode / Light Mode
+- 🎨 Modern UI using Tailwind CSS
+
+---
+
+## 🛠 Tech Stack
+
+- Frontend: React.js
+- Backend: Firebase (Auth + Firestore)
+- Styling: Tailwind CSS
+- Charts: Chart.js
+
+---
+
+## 📸 Screenshots
+
+### 🔹 Login Page
+![Login](./screenshots/login.png)
+
+### 🔹 Dashboard
+![Dashboard](./screenshots/dashboard.png)
+
+### 🔹 Profile
+![Profile](./screenshots/profile.png)
+
+---
+
+## ⚙️ Installation
+
+```bash
+git clone https://github.com/yourusername/attendance-app.git
+cd attendance-app
+npm install
+npm start
