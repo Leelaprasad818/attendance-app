@@ -101,104 +101,150 @@ function Profile() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-3xl rounded-2xl bg-white p-6 shadow-md sm:p-8">
-        <div className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">Profile</h1>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="text-sm font-medium uppercase tracking-[0.22em] text-blue-600 dark:text-cyan-400">
+              Personal Workspace
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold text-slate-900 dark:text-slate-100">
+              Profile
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               Manage your contact details and keep your student record up to date.
             </p>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-slate-100">
-              {previewURL ? (
-                <img
-                  src={previewURL}
-                  alt="Profile preview"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="text-2xl font-semibold text-slate-500">
-                  {(name || email || "U").charAt(0).toUpperCase()}
-                </span>
-              )}
-            </div>
-
-            <label className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50">
-              Choose Photo
-              <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
-            </label>
           </div>
         </div>
 
         {status.isLoading ? (
-          <p className="text-slate-600">Loading your profile...</p>
+          <div className="rounded-[1.75rem] border border-slate-200 bg-white/80 p-8 text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300">
+            Loading your profile...
+          </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2">
-            <label className="block">
-              <span className="mb-2 block text-sm font-medium text-slate-700">Name</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your full name"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
+          <div className="grid gap-6 lg:grid-cols-[320px,1fr]">
+            <div className="rounded-[1.75rem] border border-white/70 bg-white/80 p-6 shadow-soft backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
+              <div className="flex flex-col items-center text-center">
+                <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-500 via-cyan-400 to-violet-500 text-3xl font-semibold text-white shadow-lg shadow-blue-500/25">
+                  {previewURL || userData?.imageURL ? (
+                    <img
+                      src={previewURL || userData?.imageURL}
+                      alt="Profile preview"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    (name || email || "U").charAt(0).toUpperCase()
+                  )}
+                </div>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-medium text-slate-700">Phone</span>
-              <input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Enter your phone number"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
+                <h2 className="mt-5 text-xl font-semibold text-slate-900 dark:text-slate-100">
+                  {name || "Your Profile"}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{email}</p>
 
-            <label className="block md:col-span-2">
-              <span className="mb-2 block text-sm font-medium text-slate-700">Address</span>
-              <input
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Enter your address"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
+                <label className="mt-6 inline-flex cursor-pointer items-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-200 dark:hover:bg-slate-900">
+                  Change Photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="hidden"
+                  />
+                </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-medium text-slate-700">Education</span>
-              <input
-                value={education}
-                onChange={(e) => setEducation(e.target.value)}
-                placeholder="Enter your education"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
+                <p className="mt-4 text-xs leading-6 text-slate-500 dark:text-slate-400">
+                  Avatar preview is local-only so the app stays free-tier friendly without Firebase
+                  Storage.
+                </p>
+              </div>
+            </div>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-medium text-slate-700">Email</span>
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email"
-                className="w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-slate-600 outline-none"
-                readOnly
-              />
-            </label>
+            <div className="rounded-[1.75rem] border border-white/70 bg-white/80 p-6 shadow-soft backdrop-blur dark:border-slate-800 dark:bg-slate-900/80 sm:p-8">
+              <div className="mb-8">
+                <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+                  Edit Details
+                </h2>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                  Keep your profile information current for admins and attendance reports.
+                </p>
+              </div>
 
-            <div className="md:col-span-2 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-4">
-              <p className="text-sm text-slate-600">
-                Photo preview stays local to this browser session to keep the app free-tier friendly.
-              </p>
+              <div className="grid gap-5 md:grid-cols-2">
+                <label className="block">
+                  <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Name
+                  </span>
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="w-full rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-100 dark:focus:border-cyan-400 dark:focus:ring-cyan-500/10"
+                  />
+                </label>
 
-              <button
-                onClick={handleSave}
-                disabled={status.isSaving}
-                className="rounded-lg bg-blue-600 px-5 py-3 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
-              >
-                {status.isSaving ? "Saving..." : "Save Profile"}
-              </button>
+                <label className="block">
+                  <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Phone
+                  </span>
+                  <input
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="Enter your phone number"
+                    className="w-full rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-100 dark:focus:border-cyan-400 dark:focus:ring-cyan-500/10"
+                  />
+                </label>
+
+                <label className="block md:col-span-2">
+                  <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Address
+                  </span>
+                  <input
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Enter your address"
+                    className="w-full rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-100 dark:focus:border-cyan-400 dark:focus:ring-cyan-500/10"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Education
+                  </span>
+                  <input
+                    value={education}
+                    onChange={(e) => setEducation(e.target.value)}
+                    placeholder="Enter your education"
+                    className="w-full rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-100 dark:focus:border-cyan-400 dark:focus:ring-cyan-500/10"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Email
+                  </span>
+                  <input
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email"
+                    className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-500 outline-none dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-400"
+                    readOnly
+                  />
+                </label>
+
+                <div className="md:col-span-2 flex flex-col gap-4 rounded-2xl bg-slate-50/90 p-5 dark:bg-slate-950/60 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="max-w-xl text-sm text-slate-600 dark:text-slate-400">
+                    Your contact information is stored in Firestore, while avatar previews remain
+                    local to this browser session.
+                  </p>
+
+                  <button
+                    onClick={handleSave}
+                    disabled={status.isSaving}
+                    className="rounded-2xl bg-blue-600 px-5 py-3 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300 dark:disabled:bg-cyan-800"
+                  >
+                    {status.isSaving ? "Saving..." : "Save Profile"}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}
