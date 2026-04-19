@@ -1,191 +1,205 @@
 import { useEffect, useState } from "react";
 import { auth, db } from "../services/firebase";
-import { doc, getDoc, collection, addDoc, query, where, getDocs } from "firebase/firestore";
-import { signOut, onAuthStateChanged } from "firebase/auth";
-import { useNavigate } from "react-router-dom";
-import { Bar } from "react-chartjs-2";
 import {
-  Chart as ChartJS,
-  BarElement,
-  CategoryScale,
-  LinearScale
-} from "chart.js";
-import Navbar from "../components/Navbar";
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+} from "firebase/firestore";
+import { onAuthStateChanged } from "firebase/auth";
 import Layout from "../components/Layout";
 
-ChartJS.register(BarElement, CategoryScale, LinearScale);
+function formatLocalDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getWorkingDaysSoFar(date) {
+  const current = new Date(date.getFullYear(), date.getMonth(), 1);
+  const end = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  let workingDays = 0;
+
+  while (current <= end) {
+    const dayOfWeek = current.getDay();
+    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+      workingDays += 1;
+    }
+    current.setDate(current.getDate() + 1);
+  }
+
+  return workingDays;
+}
 
 function Dashboard() {
   const [userData, setUserData] = useState(null);
   const [attendance, setAttendance] = useState([]);
-  const navigate = useNavigate();
-  const [percentage, setPercentage] = useState(0);
+  const [status, setStatus] = useState({
+    isLoading: true,
+    isSubmitting: false,
+  });
 
-  const chartData = {
-  labels: attendance.map((item) => item.date),
-  datasets: [
-    {
-      label: "Attendance",
-      data: attendance.map(() => 1),
-    },
-  ],
-};
-  // 🔹 Fetch user + attendance
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        // 👉 Get user data
-        const docRef = doc(db, "users", user.uid);
-        const docSnap = await getDoc(docRef);
+      if (!user) {
+        setUserData(null);
+        setAttendance([]);
+        setStatus((currentStatus) => ({ ...currentStatus, isLoading: false }));
+        return;
+      }
 
-        if (docSnap.exists()) {
-          setUserData(docSnap.data());
+      try {
+        const userSnapshot = await getDoc(doc(db, "users", user.uid));
+        if (userSnapshot.exists()) {
+          setUserData(userSnapshot.data());
         }
 
-        // 👉 Get attendance history
-        const q = query(
+        const attendanceQuery = query(
           collection(db, "attendance"),
           where("uid", "==", user.uid)
         );
+        const attendanceSnapshot = await getDocs(attendanceQuery);
+        const attendanceData = attendanceSnapshot.docs
+          .map((documentSnapshot) => documentSnapshot.data())
+          .sort((firstItem, secondItem) => secondItem.date.localeCompare(firstItem.date));
 
-        const querySnapshot = await getDocs(q);
-        const data = querySnapshot.docs.map((doc) => doc.data());
-
-        setAttendance(data);
-        // 📊 Calculate percentage
-const totalDays = 30; // assume 30 working days
-const presentDays = data.length;
-
-const percent = ((presentDays / totalDays) * 100).toFixed(2);
-setPercentage(percent);
+        setAttendance(attendanceData);
+      } catch (error) {
+        console.error("Error loading dashboard", error);
+        alert("We couldn't load your dashboard right now.");
+      } finally {
+        setStatus((currentStatus) => ({ ...currentStatus, isLoading: false }));
       }
     });
 
     return () => unsubscribe();
   }, []);
 
-  // 🔹 Mark Attendance
   const handleAttendance = async () => {
-  const user = auth.currentUser;
-
-  if (!user) {
-    alert("User not found");
-    return;
-  }
-
-  const today = new Date().toLocaleDateString();
-
-  try {
-    // 🔍 Check if already marked today
-    const q = query(
-      collection(db, "attendance"),
-      where("uid", "==", user.uid),
-      where("date", "==", today)
-    );
-
-    const querySnapshot = await getDocs(q);
-
-    if (!querySnapshot.empty) {
-      alert("Attendance already marked today ❌");
+    const user = auth.currentUser;
+    if (!user) {
+      alert("User not found");
       return;
     }
 
-    // ✅ Mark attendance
-    await addDoc(collection(db, "attendance"), {
-      uid: user.uid,
-      date: today,
-      timestamp: new Date()
-    });
+    const today = formatLocalDate(new Date());
+    const attendanceRef = doc(db, "attendance", `${user.uid}_${today}`);
 
-    alert("Attendance Marked ✅");
-    window.location.reload();
+    setStatus((currentStatus) => ({ ...currentStatus, isSubmitting: true }));
 
-  } catch (error) {
-    console.log(error);
-    alert("Error marking attendance");
-  }
-};
-  // 🔹 Logout
-  const handleLogout = async () => {
-    await signOut(auth);
-    navigate("/");
+    try {
+      const attendanceSnapshot = await getDoc(attendanceRef);
+
+      if (attendanceSnapshot.exists()) {
+        alert("Attendance already marked today.");
+        return;
+      }
+
+      await setDoc(attendanceRef, {
+        uid: user.uid,
+        date: today,
+        createdAt: serverTimestamp(),
+      });
+
+      setAttendance((currentAttendance) => {
+        const nextAttendance = [{ uid: user.uid, date: today }, ...currentAttendance];
+        return nextAttendance.sort((firstItem, secondItem) =>
+          secondItem.date.localeCompare(firstItem.date)
+        );
+      });
+      alert("Attendance marked successfully.");
+    } catch (error) {
+      console.error("Error marking attendance", error);
+      alert("Error marking attendance");
+    } finally {
+      setStatus((currentStatus) => ({ ...currentStatus, isSubmitting: false }));
+    }
   };
 
+  const currentMonthPrefix = formatLocalDate(new Date()).slice(0, 7);
+  const monthlyAttendanceCount = attendance.filter((item) =>
+    item.date.startsWith(currentMonthPrefix)
+  ).length;
+  const workingDaysSoFar = getWorkingDaysSoFar(new Date());
+  const percentage =
+    workingDaysSoFar > 0 ? ((monthlyAttendanceCount / workingDaysSoFar) * 100).toFixed(1) : "0.0";
+  const todayAlreadyMarked = attendance.some(
+    (item) => item.date === formatLocalDate(new Date())
+  );
+
   return (
-  <Layout>
-    <div className="min-h-screen flex flex-col items-center p-6">
-      <h1 className="text-3xl font-bold mb-6">Dashboard</h1>
+    <Layout>
+      <div className="min-h-screen p-6">
+        <h1 className="mb-6 text-3xl font-bold">Dashboard</h1>
 
-      {userData && (
-        <div className="bg-white shadow-md p-4 rounded mb-4 w-full max-w-md">
-          <p>Email: {userData.email}</p>
-        </div>
-      )}
+        {status.isLoading ? (
+          <p>Loading your attendance...</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="rounded bg-white p-4 shadow">
+              <h2 className="mb-3 text-xl font-semibold">Account</h2>
+              <p className="text-sm text-slate-600">Email</p>
+              <p className="mb-3 font-medium text-slate-900">
+                {userData?.email || auth.currentUser?.email}
+              </p>
+              <p className="text-sm text-slate-600">Role</p>
+              <p className="font-medium capitalize text-slate-900">
+                {userData?.role || "student"}
+              </p>
+            </div>
 
-      <button
-        onClick={handleAttendance}
-        className="bg-green-500 text-white px-4 py-2 rounded mb-4"
-      >
-        Mark Attendance
-      </button>
+            <div className="rounded bg-white p-4 shadow">
+              <h2 className="mb-3 text-xl font-semibold">This Month</h2>
+              <p className="text-3xl font-bold text-slate-900">{percentage}%</p>
+              <p className="mt-2 text-sm text-slate-600">
+                {monthlyAttendanceCount} days present out of {workingDaysSoFar} working days so far
+              </p>
+            </div>
 
-      <div className="bg-white p-4 rounded shadow w-full max-w-md mb-4">
-        <h3>Attendance History</h3>
-        {attendance.map((item, i) => (
-          <p key={i}>{item.date}</p>
-        ))}
+            <div className="rounded bg-white p-4 shadow md:col-span-2">
+              <div className="mb-4 flex items-center justify-between gap-4">
+                <h2 className="text-xl font-semibold">Attendance History</h2>
+                <button
+                  onClick={handleAttendance}
+                  disabled={status.isSubmitting || todayAlreadyMarked}
+                  className="rounded bg-emerald-600 px-4 py-2 text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-emerald-300"
+                >
+                  {todayAlreadyMarked
+                    ? "Marked for today"
+                    : status.isSubmitting
+                      ? "Marking..."
+                      : "Mark Attendance"}
+                </button>
+              </div>
+
+              {attendance.length > 0 ? (
+                <div className="space-y-2">
+                  {attendance.map((item) => (
+                    <div
+                      key={`${item.uid}-${item.date}`}
+                      className="flex items-center justify-between rounded border border-slate-200 p-3"
+                    >
+                      <span className="font-medium text-slate-900">{item.date}</span>
+                      <span className="text-xs uppercase tracking-wide text-emerald-600">
+                        Present
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-600">No attendance records yet.</p>
+              )}
+            </div>
+          </div>
+        )}
       </div>
-
-      <div className="bg-white p-4 rounded shadow w-full max-w-md mb-4">
-        <h3>Attendance %</h3>
-        <p>{percentage}%</p>
-      </div>
-
-      <button
-        onClick={handleLogout}
-        className="bg-red-500 text-white px-4 py-2 rounded"
-      >
-        Logout
-      </button>
-    </div>
-  </Layout>
-);
+    </Layout>
+  );
 }
-
-const styles = {
-  container: {
-    maxWidth: "500px",
-    margin: "50px auto",
-    textAlign: "center",
-    fontFamily: "Arial",
-  },
-  title: {
-    marginBottom: "20px",
-  },
-  card: {
-    background: "#f5f5f5",
-    padding: "15px",
-    margin: "15px 0",
-    borderRadius: "10px",
-  },
-  primaryBtn: {
-    padding: "10px",
-    backgroundColor: "#4CAF50",
-    color: "white",
-    border: "none",
-    borderRadius: "5px",
-    cursor: "pointer",
-    marginBottom: "15px",
-  },
-  logoutBtn: {
-    padding: "10px",
-    backgroundColor: "red",
-    color: "white",
-    border: "none",
-    borderRadius: "5px",
-    cursor: "pointer",
-    marginTop: "20px",
-  },
-};
 
 export default Dashboard;

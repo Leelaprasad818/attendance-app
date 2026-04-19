@@ -1,9 +1,8 @@
-import { Link } from "react-router-dom";
-import { auth, db } from "../services/firebase";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { signOut, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { auth, db } from "../services/firebase";
 
 function Navbar() {
   const navigate = useNavigate();
@@ -11,13 +10,18 @@ function Navbar() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
+      if (!user) {
+        setIsAdmin(false);
+        return;
+      }
+
+      try {
         const docRef = doc(db, "users", user.uid);
         const docSnap = await getDoc(docRef);
-
-        if (docSnap.exists() && docSnap.data().role === "admin") {
-          setIsAdmin(true);
-        }
+        setIsAdmin(docSnap.exists() && docSnap.data().role === "admin");
+      } catch (error) {
+        console.error("Failed to load navbar role", error);
+        setIsAdmin(false);
       }
     });
 
@@ -30,27 +34,44 @@ function Navbar() {
   };
 
   return (
-    <div className="w-full bg-blue-600 text-white p-4 flex justify-between">
-      <h1 className="font-bold">Attendance App</h1>
+    <div className="border-b border-slate-200 bg-white">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">Attendance App</h1>
+          <p className="text-sm text-slate-500">Track attendance with a simple Firebase workflow</p>
+        </div>
 
-      <div className="space-x-4">
-        <Link to="/dashboard" className="hover:underline">
-          Dashboard
-        </Link>
-
-        {/* ✅ Show only if admin */}
-        {isAdmin && (
-          <Link to="/admin" className="hover:underline">
-            Admin
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/dashboard"
+            className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            Dashboard
           </Link>
-        )}
-        <Link to="/profile" className="hover:underline">
-  Profile
-</Link>
 
-        <button onClick={handleLogout} className="hover:underline">
-          Logout
-        </button>
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+            >
+              Admin
+            </Link>
+          )}
+
+          <Link
+            to="/profile"
+            className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            Profile
+          </Link>
+
+          <button
+            onClick={handleLogout}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+          >
+            Logout
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth, db } from "../services/firebase";
-import { doc, setDoc } from "firebase/firestore";
-import { useNavigate } from "react-router-dom";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { Link, useNavigate } from "react-router-dom";
 
 function Signup() {
   const [email, setEmail] = useState("");
@@ -19,65 +19,60 @@ function Signup() {
 
       const user = userCredential.user;
 
-      // ✅ Store in Firestore
       await setDoc(doc(db, "users", user.uid), {
-  email: user.email,
-  uid: user.uid,
-  role: "student",  
-  createdAt: new Date()
-});
+        email: user.email,
+        uid: user.uid,
+        role: "student",
+        createdAt: serverTimestamp(),
+      });
 
-      alert("Signup Successful 🎉");
       navigate("/profile");
     } catch (error) {
-      console.log(error);
+      console.error(error);
       alert(error.message);
     }
   };
 
   return (
-    <div style={styles.container}>
-      <h2>Signup</h2>
+    <div className="flex min-h-screen items-center justify-center bg-slate-100 px-6">
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
+        <h2 className="text-3xl font-bold text-slate-900">Create Account</h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Join the attendance app and complete your profile after signup.
+        </p>
 
-      <input
-        type="email"
-        placeholder="Enter Email"
-        onChange={(e) => setEmail(e.target.value)}
-        style={styles.input}
-      />
+        <div className="mt-6 space-y-4">
+          <input
+            type="email"
+            placeholder="Enter Email"
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          />
 
-      <input
-        type="password"
-        placeholder="Enter Password"
-        onChange={(e) => setPassword(e.target.value)}
-        style={styles.input}
-      />
+          <input
+            type="password"
+            placeholder="Enter Password"
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          />
 
-      <button onClick={handleSignup} style={styles.button}>
-        Signup
-      </button>
+          <button
+            onClick={handleSignup}
+            className="w-full rounded-lg bg-blue-600 px-4 py-3 font-medium text-white transition hover:bg-blue-700"
+          >
+            Signup
+          </button>
+        </div>
+
+        <p className="mt-6 text-sm text-slate-600">
+          Already have an account?{" "}
+          <Link to="/login" className="font-medium text-blue-600 hover:text-blue-700">
+            Login
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    width: "300px",
-    margin: "100px auto",
-    display: "flex",
-    flexDirection: "column",
-    gap: "10px",
-    textAlign: "center",
-  },
-  input: {
-    padding: "10px",
-  },
-  button: {
-    padding: "10px",
-    backgroundColor: "purple",
-    color: "white",
-    border: "none",
-  },
-};
 
 export default Signup;

@@ -1,30 +1,71 @@
 import { useEffect, useState } from "react";
-import { auth } from "../services/firebase";
+import { auth, db } from "../services/firebase";
 import { onAuthStateChanged } from "firebase/auth";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
+import { doc, getDoc } from "firebase/firestore";
 
-function ProtectedRoute({ children }) {
-  const [user, setUser] = useState(undefined);
+function ProtectedRoute({ children, requireAdmin = false }) {
+  const [authState, setAuthState] = useState({
+    isLoading: true,
+    user: null,
+    isAdmin: false,
+  });
+  const location = useLocation();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (!currentUser) {
+        setAuthState({
+          isLoading: false,
+          user: null,
+          isAdmin: false,
+        });
+        return;
+      }
+
+      if (!requireAdmin) {
+        setAuthState({
+          isLoading: false,
+          user: currentUser,
+          isAdmin: false,
+        });
+        return;
+      }
+
+      try {
+        const userSnapshot = await getDoc(doc(db, "users", currentUser.uid));
+        const isAdmin = userSnapshot.exists() && userSnapshot.data().role === "admin";
+
+        setAuthState({
+          isLoading: false,
+          user: currentUser,
+          isAdmin,
+        });
+      } catch (error) {
+        console.error("Failed to verify route access", error);
+        setAuthState({
+          isLoading: false,
+          user: currentUser,
+          isAdmin: false,
+        });
+      }
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [requireAdmin]);
 
-  // 🔹 While checking auth
-  if (user === undefined) {
-    return <p>Loading...</p>;
+  if (authState.isLoading) {
+    return <p className="p-6 text-center">Checking your session...</p>;
   }
 
-  // 🔹 Not logged in → redirect
-  if (!user) {
-    return <Navigate to="/" />;
+  if (!authState.user) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  // 🔹 Logged in → show page
+  if (requireAdmin && !authState.isAdmin) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return children;
 }
 
