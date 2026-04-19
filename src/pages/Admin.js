@@ -4,6 +4,7 @@ import { collection, getDocs, doc, getDoc } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import Layout from "../components/Layout";
 
 function Admin() {
   const [users, setUsers] = useState([]);
@@ -59,16 +60,13 @@ function Admin() {
   }
 
   return (
-    <>
-  <Navbar />
-<div>
-  <div className="text-center mt-10"></div>
-    <div style={{ textAlign: "center", marginTop: "50px" }}>
+  <Layout>
+    <div className="text-center mt-10">
       <h1>Admin Dashboard</h1>
 
       {users.map((user, index) => (
-        <div key={index} style={{ border: "1px solid gray", margin: "10px", padding: "10px" }}>
-          <p><strong>{user.email}</strong> - {user.role}</p>
+        <div key={index} className="border p-3 m-3">
+          <p>{user.email} - {user.role}</p>
 
           <button onClick={() => navigate(`/user/${user.uid}`)}>
             View Attendance
@@ -76,8 +74,7 @@ function Admin() {
         </div>
       ))}
     </div>
-  </div>
-  </>
+  </Layout>
 );
 }
 

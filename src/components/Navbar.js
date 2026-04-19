@@ -44,6 +44,9 @@ function Navbar() {
             Admin
           </Link>
         )}
+        <Link to="/profile" className="hover:underline">
+  Profile
+</Link>
 
         <button onClick={handleLogout} className="hover:underline">
           Logout

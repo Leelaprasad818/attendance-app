@@ -11,6 +11,7 @@ import {
   LinearScale
 } from "chart.js";
 import Navbar from "../components/Navbar";
+import Layout from "../components/Layout";
 
 ChartJS.register(BarElement, CategoryScale, LinearScale);
 
@@ -111,63 +112,43 @@ setPercentage(percent);
   };
 
   return (
-    <>
-    <Navbar />
-
-    <div className="min-h-screen bg-gray-100 flex flex-col items-center p-6">
+  <Layout>
+    <div className="min-h-screen flex flex-col items-center p-6">
       <h1 className="text-3xl font-bold mb-6">Dashboard</h1>
-  <div style={styles.container}>
-    <h1 style={styles.title}>Dashboard</h1>
 
-    {userData ? (
-      <div style={styles.card}>
-        <p><strong>Email:</strong> {userData.email}</p>
+      {userData && (
+        <div className="bg-white shadow-md p-4 rounded mb-4 w-full max-w-md">
+          <p>Email: {userData.email}</p>
+        </div>
+      )}
+
+      <button
+        onClick={handleAttendance}
+        className="bg-green-500 text-white px-4 py-2 rounded mb-4"
+      >
+        Mark Attendance
+      </button>
+
+      <div className="bg-white p-4 rounded shadow w-full max-w-md mb-4">
+        <h3>Attendance History</h3>
+        {attendance.map((item, i) => (
+          <p key={i}>{item.date}</p>
+        ))}
       </div>
-    ) : (
-      <p>Loading...</p>
-    )}
 
-    <button style={styles.primaryBtn} onClick={handleAttendance}>
-      Mark Attendance
-    </button>
-    <h1 className="text-3xl text-red-500">Tailwind Working</h1>
-    <div style={styles.card}>
-      <h3>Attendance History</h3>
-      {attendance.length > 0 ? (
-        attendance.map((item, index) => (
-          <p key={index}>{item.date}</p>
-        ))
-      ) : (
-        <p>No attendance yet</p>
-      )}
+      <div className="bg-white p-4 rounded shadow w-full max-w-md mb-4">
+        <h3>Attendance %</h3>
+        <p>{percentage}%</p>
+      </div>
+
+      <button
+        onClick={handleLogout}
+        className="bg-red-500 text-white px-4 py-2 rounded"
+      >
+        Logout
+      </button>
     </div>
-
-    <div style={styles.card}>
-      <h3>Attendance Percentage</h3>
-      <p>{percentage}%</p>
-
-      {percentage < 75 ? (
-        <p style={{ color: "red" }}>Low Attendance ⚠️</p>
-      ) : (
-        <p style={{ color: "green" }}>Good Attendance ✅</p>
-      )}
-    </div>
-
-    <div style={styles.card}>
-      <h3>Attendance Chart</h3>
-      {attendance.length > 0 ? (
-        <Bar data={chartData} />
-      ) : (
-        <p>No data for chart</p>
-      )}
-    </div>
-
-    <button style={styles.logoutBtn} onClick={handleLogout}>
-      Logout
-    </button>
-  </div>
-  </div>
-  </>
+  </Layout>
 );
 }
 
