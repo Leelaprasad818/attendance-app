@@ -1,7 +1,9 @@
 import { auth } from "../services/firebase";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { Link, useNavigate } from "react-router-dom";
+import { db } from "../services/firebase";
+import { doc, getDoc } from "firebase/firestore";
 
 const heroSlides = [
   {
@@ -40,9 +42,11 @@ function getInitialTheme() {
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const navigate = useNavigate();
 
   useLayoutEffect(() => {
     document.documentElement.classList.toggle("dark", getInitialTheme() === "dark");
@@ -57,12 +61,37 @@ function Login() {
   }, []);
 
   const handleLogin = async () => {
+    setIsLoggingIn(true);
+    setErrorMessage("");
+
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      navigate("/dashboard");
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const userSnapshot = await getDoc(doc(db, "users", userCredential.user.uid));
+
+      if (!userSnapshot.exists()) {
+        await signOut(auth);
+        throw new Error("User profile not found. Please contact support.");
+      }
+
+      const userData = userSnapshot.data();
+
+      if (userData.role === "student") {
+        navigate("/student-dashboard", { replace: true });
+        return;
+      }
+
+      if (userData.role === "staff") {
+        navigate("/staff-dashboard", { replace: true });
+        return;
+      }
+
+      await signOut(auth);
+      throw new Error("Invalid user role. Please contact support.");
     } catch (error) {
       console.error(error);
-      alert(error.message);
+      setErrorMessage(error.message || "Unable to sign in right now.");
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 
@@ -141,6 +170,12 @@ function Login() {
             </div>
 
             <div className="space-y-4">
+              {errorMessage ? (
+                <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+                  {errorMessage}
+                </div>
+              ) : null}
+
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   Email Address
@@ -179,9 +214,10 @@ function Login() {
 
               <button
                 onClick={handleLogin}
+                disabled={isLoggingIn}
                 className="w-full rounded-2xl bg-slate-900 px-4 py-3.5 font-medium text-white transition hover:bg-slate-700 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300"
               >
-                Login
+                {isLoggingIn ? "Signing in..." : "Login"}
               </button>
             </div>
 

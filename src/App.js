@@ -6,6 +6,13 @@ import Signup from "./pages/Signup";
 import Admin from "./pages/Admin";
 import UserAttendance from "./pages/UserAttendance";
 import Profile from "./pages/Profile";
+import StudentDashboard from "./pages/StudentDashboard";
+import StaffDashboard from "./pages/StaffDashboard";
+import StudentProfile from "./pages/StudentProfile";
+import StaffProfile from "./pages/StaffProfile";
+import SeedSamplePage from "./pages/SeedData";
+import SeedData from "./components/SeedData";
+import FixDataPage from "./pages/FixDataPage";
 
 function App() {
   return (
@@ -26,6 +33,62 @@ function App() {
         element={
           <ProtectedRoute>
             <Profile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student-profile"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <StudentProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff-profile"
+        element={
+          <ProtectedRoute allowedRoles={["staff"]}>
+            <StaffProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student-dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <StudentDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/staff-dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["staff"]}>
+            <StaffDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/seed-sample-data"
+        element={
+          <ProtectedRoute allowedRoles={["staff"]}>
+            <SeedSamplePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/seed"
+        element={
+          <ProtectedRoute allowedRoles={["staff"]}>
+            <SeedData />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/fix-data"
+        element={
+          <ProtectedRoute>
+            <FixDataPage />
           </ProtectedRoute>
         }
       />
